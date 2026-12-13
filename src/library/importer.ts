@@ -1,6 +1,15 @@
+import { TagRep } from './tag-rep.mjs';
 import type { Track, TrackStore, TrackTags } from './db';
-import { isAudioFile, parseFilename, trackId, withTimeout } from './files';
+import { isAudioFile, trackId, withTimeout } from './files';
 import { parseTags } from './tags-html';
+
+const paths = new WeakMap<File, string>();
+
+function repaired(file: File, tags?: object | null): TrackTags {
+  const path = paths.get(file) || file.webkitRelativePath || file.name;
+  const { title, artist, album, year, genre } = TagRep.repair({ ...tags, path });
+  return { title: title || file.name, artist, album, year, genre };
+}
 
 const TAG_TIMEOUT_MS = 5000;
 
@@ -34,21 +43,13 @@ function probeDuration(file: File): Promise<number> {
 
 /** The single file's reader: html-1's own parsers and a media-element duration probe. */
 async function readMetadataHtml(file: File): Promise<Metadata> {
-  const fallback = parseFilename(file.name);
   const head = file.size > TAG_READ_BYTES ? file.slice(0, TAG_READ_BYTES) : file;
   const [raw, durationSec] = await Promise.all([
     head.arrayBuffer().then(parseTags, () => null),
     probeDuration(file),
   ]);
-  const year = raw?.year ? Number.parseInt(raw.year, 10) : NaN;
   return {
-    tags: {
-      title: raw?.title.trim() || fallback.title,
-      artist: raw?.artist.trim() || fallback.artist,
-      album: raw?.album.trim() ?? '',
-      year: Number.isInteger(year) ? year : null,
-      genre: raw?.genre.trim() ?? '',
-    },
+    tags: repaired(file, raw),
     durationSec,
     ...(raw?.coverBlob ? { coverBlob: raw.coverBlob } : {}),
   };
@@ -57,8 +58,6 @@ async function readMetadataHtml(file: File): Promise<Metadata> {
 /** Reads tags with a time limit. A bad or missing tag falls back to the file name. */
 async function readMetadata(file: File): Promise<Metadata> {
   if (__PROFILE__ === 'html') return readMetadataHtml(file);
-  const fallback = parseFilename(file.name);
-  const empty: TrackTags = { ...fallback, album: '', year: null, genre: '' };
   try {
     // Loaded on demand: the tag parser is large and only needed while importing.
     const { parseBlob, selectCover } = await import('music-metadata');
@@ -66,20 +65,14 @@ async function readMetadata(file: File): Promise<Metadata> {
     const cover = selectCover(common.picture);
     const duration = format.duration;
     return {
-      tags: {
-        title: common.title?.trim() || fallback.title,
-        artist: common.artist?.trim() || fallback.artist,
-        album: common.album?.trim() ?? '',
-        year: common.year ?? null,
-        genre: common.genre?.[0] ?? '',
-      },
+      tags: repaired(file, common),
       durationSec: duration !== undefined && Number.isFinite(duration) ? duration : 0,
       ...(cover
         ? { coverBlob: new Blob([new Uint8Array(cover.data)], { type: cover.format }) }
         : {}),
     };
   } catch {
-    return { tags: empty, durationSec: 0 };
+    return { tags: repaired(file), durationSec: 0 };
   }
 }
 
@@ -127,11 +120,11 @@ export function audioFilesOf(files: Iterable<File>): File[] {
 
 async function entryFiles(entry: FileSystemEntry): Promise<File[]> {
   if (entry.isFile) {
-    return [
-      await new Promise<File>((resolve, reject) =>
-        (entry as FileSystemFileEntry).file(resolve, reject),
-      ),
-    ];
+    const file = await new Promise<File>((resolve, reject) =>
+      (entry as FileSystemFileEntry).file(resolve, reject),
+    );
+    paths.set(file, entry.fullPath);
+    return [file];
   }
   const reader = (entry as FileSystemDirectoryEntry).createReader();
   const files: File[] = [];
@@ -157,13 +150,23 @@ export async function filesFromDrop(data: DataTransfer): Promise<File[]> {
 }
 
 /** Audio files from a File System Access directory handle, recursively. */
-export async function filesFromDirectory(directory: FileSystemDirectoryHandle): Promise<File[]> {
+export async function filesFromDirectory(
+  directory: FileSystemDirectoryHandle,
+  prefix = directory.name,
+): Promise<File[]> {
   const files: File[] = [];
   for await (const handle of directory.values()) {
     if (handle.kind === 'directory') {
-      files.push(...(await filesFromDirectory(handle as FileSystemDirectoryHandle)));
+      files.push(
+        ...(await filesFromDirectory(
+          handle as FileSystemDirectoryHandle,
+          prefix + '/' + handle.name,
+        )),
+      );
     } else {
-      files.push(await (handle as FileSystemFileHandle).getFile());
+      const file = await (handle as FileSystemFileHandle).getFile();
+      paths.set(file, prefix + '/' + file.name);
+      files.push(file);
     }
   }
   return audioFilesOf(files);
