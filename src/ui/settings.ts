@@ -44,6 +44,7 @@ export interface Settings {
   effects: boolean;
   /** The cut-record chain after the EQ (C21). */
   recordCharacter: boolean;
+  cleanRip: boolean;
   /** The M/START plate at START: the end stop lifts the arm at the end of a side. */
   autoReturn: boolean;
   /** After the end stop the arm swings back to its rest. */
@@ -79,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scratch: true,
   effects: true,
   recordCharacter: true,
+  cleanRip: false,
   autoReturn: true,
   armReturn: true,
   sides: false,
@@ -130,6 +132,7 @@ export function parseSettings(raw: unknown): Settings {
     scratch: flag(stored.scratch, d.scratch),
     effects: flag(stored.effects, d.effects),
     recordCharacter: flag(stored.recordCharacter, d.recordCharacter),
+    cleanRip: flag(stored.cleanRip, d.cleanRip),
     autoReturn: flag(stored.autoReturn, d.autoReturn),
     armReturn: flag(stored.armReturn, d.armReturn),
     sides: flag(stored.sides, d.sides),

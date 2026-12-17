@@ -30,6 +30,7 @@ describe('parseSettings', () => {
       scratch: false,
       effects: false,
       recordCharacter: false,
+      cleanRip: true,
       autoReturn: false,
       armReturn: false,
       sides: true,
