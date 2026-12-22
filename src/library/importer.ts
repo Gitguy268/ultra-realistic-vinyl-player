@@ -71,7 +71,7 @@ async function readMetadata(file: File): Promise<Metadata> {
         artist: common.artist?.trim() || fallback.artist,
         album: common.album?.trim() ?? '',
         year: common.year ?? null,
-        genre: common.genre?.[0] ?? '',
+        genre: common.genres?.[0] ?? '',
       },
       durationSec: duration !== undefined && Number.isFinite(duration) ? duration : 0,
       ...(cover
