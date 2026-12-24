@@ -241,6 +241,7 @@ const deckChecks = {
   sizeBySpeed: byId<HTMLInputElement>('size-by-speed'),
   extendedPitch: byId<HTMLInputElement>('extended-pitch'),
   recordCharacter: byId<HTMLInputElement>('record-character'),
+  cleanRip: byId<HTMLInputElement>('clean-rip'),
 } as const;
 const backgroundCheck = byId<HTMLInputElement>('background');
 const visualizerSelect = byId<HTMLSelectElement>('visualizer');
@@ -319,6 +320,7 @@ function applyDeckSettings(): void {
     recordCharacter: deckChecks.recordCharacter.checked,
   });
   deck.setEndStop(deckChecks.autoReturn.checked);
+  deck.engine.setCleanRip(deckChecks.cleanRip.checked);
   if (deck.program.sides.length !== sidesBefore) player.events.emit('change', undefined);
   const range = deckChecks.extendedPitch.checked ? 8 : 6;
   pitch.min = String(-range);

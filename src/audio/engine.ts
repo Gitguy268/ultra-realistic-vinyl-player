@@ -20,6 +20,7 @@ import {
 } from './worklets/messages';
 import { BASS_MONO_HZ, saturate, sideGain } from './cut';
 import { levelSlices } from './levels';
+import { cleanRip } from './clean-rip';
 import { loadWorklet } from './load-worklet';
 import workletUrl from './worklets/vinyl.worklet.ts?worker&url';
 
@@ -108,6 +109,7 @@ export class AudioEngine {
   /** The next track, decoded ahead so the stylus crosses the gap without waiting. */
   private ahead: { file: Blob; buffer: Promise<AudioBuffer> } | null = null;
   private cutOn = true;
+  private cleanRipOn = false;
   private background = false;
   private sinkNode: MediaStreamAudioDestinationNode | null = null;
   private sink: HTMLAudioElement | null = null;
@@ -209,6 +211,15 @@ export class AudioEngine {
     const now = graph.ctx.currentTime;
     graph.cut.wet.gain.setTargetAtTime(on ? 1 : 0, now, SWITCH_TAU_S);
     graph.cut.dry.gain.setTargetAtTime(on ? 0 : 1, now, SWITCH_TAU_S);
+  }
+
+  /**
+   * "Clean my rip": tracks decoded from now on go through LvW-DeCrackle first, so the clicks and hiss
+   * of a digitized record are gone and only the deck's own surface noise is heard. Large files that
+   * play in streaming mode are not cleaned.
+   */
+  setCleanRip(on: boolean): void {
+    this.cleanRipOn = on;
   }
 
   /** "Keep playing with the screen locked": sound goes through an audio element, which a phone keeps alive. */
@@ -434,9 +445,13 @@ export class AudioEngine {
       if (this.modeValue === 'decode') {
         const ready = this.ahead?.file === file ? this.ahead.buffer : null;
         this.ahead = null;
-        const decoded = await (ready ??
-          file.arrayBuffer().then((b) => graph.ctx.decodeAudioData(b)));
+        let decoded = await (ready ?? file.arrayBuffer().then((b) => graph.ctx.decodeAudioData(b)));
         if (token !== this.loadToken) return;
+        if (this.cleanRipOn) {
+          const cleaned = await cleanRip(graph.ctx, decoded, () => token !== this.loadToken);
+          if (!cleaned || token !== this.loadToken) return;
+          decoded = cleaned;
+        }
         this.buffer = decoded;
         const channels: Float32Array[] = [];
         for (let c = 0; c < decoded.numberOfChannels; c++) channels.push(decoded.getChannelData(c));
