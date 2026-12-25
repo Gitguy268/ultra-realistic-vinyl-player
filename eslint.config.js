@@ -5,7 +5,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist', 'dev-dist', 'coverage', '.scratch'] },
+  // decrackle.js is LvW-DeCrackle's generated kernel, vendored as built
+  { ignores: ['dist', 'dev-dist', 'coverage', '.scratch', 'src/audio/decrackle/decrackle.js'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

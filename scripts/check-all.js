@@ -10,6 +10,7 @@ const CHECKS = [
   'audio',
   'formats',
   'deck',
+  'clean-rip',
   'parts',
   'sfx',
   'modes',

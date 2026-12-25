@@ -76,6 +76,7 @@ feature, double-click to run, no server.
 | Scratching with a hand on the record, forward or backward, and silent scrubbing                         | Shipped                           |
 | RIAA stage, wow and flutter, mono bass, crosstalk and roll-off of a cut record, in an AudioWorklet      | Shipped                           |
 | Surface noise, Mint to Beat-up, with scratches that tick exactly as their drawn mark passes the stylus  | Shipped                           |
+| Clean my rip: LvW-DeCrackle takes clicks, crackle and hiss out of imported rips (off by default)        | Shipped                           |
 | Mechanical sounds for plates, cue, arm, motor, cover hinge and needle drop                              | Shipped                           |
 | Winamp ten-band graphic EQ with 17 presets and .eqf import                                              | Shipped                           |
 | Label visualizer: MilkDrop, bars, lines, scope, spectrogram, radial                                     | Shipped                           |

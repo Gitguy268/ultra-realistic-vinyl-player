@@ -7,3 +7,4 @@ package-lock.json
 .vercel
 src/spec/deck.json
 docs/reference/overhead-camera.json
+src/audio/decrackle/decrackle.js
